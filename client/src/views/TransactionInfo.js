@@ -101,7 +101,7 @@ class TransactionInfo extends Component {
                 rowsPID.push(<ContractData contract="Land" method="getPID" methodArgs={[i, { from: "0xa42A8B478E5e010609725C2d5A8fe6c0C4A939cB" }]} />);
                 rowsSurvey.push(<ContractData contract="Land" method="getSurveyNumber" methodArgs={[i, { from: "0xa42A8B478E5e010609725C2d5A8fe6c0C4A939cB" }]} />);
             }
-            for ( i = 0; i < count; i++) {
+            for (i = 0; i < count; i++) {
                 var request = await this.state.LandInstance.methods.getRequestDetails(i + 1).call();
                 var approved = await this.state.LandInstance.methods.isApproved(i + 1).call();
                 // console.log(approved);
@@ -189,7 +189,7 @@ class TransactionInfo extends Component {
                                                     <th>Area</th>
                                                     <th>City</th>
                                                     <th>State</th>
-                                                    <th>Price</th>
+                                                    <th>Price in ETH</th>
                                                     <th>Property PID</th>
                                                     <th>Survey Number</th>
                                                     <th>Verify Land Transfer</th>

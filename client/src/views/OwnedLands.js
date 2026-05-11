@@ -101,7 +101,7 @@ class OwnedLands extends Component {
       }
 
 
-      for ( i = 0; i < count; i++) {
+      for (i = 0; i < count; i++) {
         var owner = await this.state.LandInstance.methods.getLandOwner(i + 1).call();
         console.log(owner.toLowerCase());
         console.log(currentAddress);
@@ -177,7 +177,7 @@ class OwnedLands extends Component {
                             <th>Area</th>
                             <th>City</th>
                             <th>State</th>
-                            <th>Price</th>
+                            <th>Price in ETH</th>
                             <th>Property PID</th>
                             <th>Survey Number</th>
                           </tr>

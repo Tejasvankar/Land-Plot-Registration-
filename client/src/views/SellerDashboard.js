@@ -1,7 +1,3 @@
-import {
-  ContractData, LoadingContainer
-} from '@drizzle/react-components';
-import { DrizzleProvider } from '@drizzle/react-plugin';
 import React, { Component } from 'react';
 import { Spinner } from 'react-bootstrap';
 // reactstrap components
@@ -13,20 +9,6 @@ import "../card.css";
 import getWeb3 from "../getWeb3";
 import "../index.css";
 
-
-
-
-const drizzleOptions = {
-  contracts: [Land]
-}
-
-
-var verified;
-var row = [];
-var countarr = [];
-var userarr = [];
-var reqsarr = [];
-
 class SDash extends Component {
   constructor(props) {
     super(props)
@@ -35,34 +17,28 @@ class SDash extends Component {
       LandInstance: undefined,
       account: null,
       web3: null,
-      flag: null,
-      verified: '',
-      registered: '',
-      count: 0,
-      id: '',
+      verified: false,
+      registered: false,
+      landRows: [],
+      buyersCount: 0,
+      landsCount: 0,
+      requestsCount: 0,
+      loading: true,
+      error: null,
     }
-  }
-
-  viewImage = (landId) => {
-    alert(landId);
-    this.props.history.push({
-      pathname: '/viewImage',
-    })
   }
 
   componentDidMount = async () => {
-    //For refreshing page only once
+    // For refreshing page only once
     if (!window.location.hash) {
       window.location = window.location + '#loaded';
       window.location.reload();
+      return;
     }
 
     try {
-      //Get network provider and web3 instance
       const web3 = await getWeb3();
-
       const accounts = await web3.eth.getAccounts();
-
       const networkId = await web3.eth.net.getId();
       const deployedNetwork = Land.networks[networkId];
       const instance = new web3.eth.Contract(
@@ -70,141 +46,162 @@ class SDash extends Component {
         deployedNetwork && deployedNetwork.address,
       );
 
-      const currentAddress = await web3.currentProvider.selectedAddress;
-      console.log(currentAddress);
-      this.setState({ LandInstance: instance, web3: web3, account: accounts[0] });
-      verified = await this.state.LandInstance.methods.isVerified(currentAddress).call();
-      console.log(verified);
-      this.setState({ verified: verified });
-      var registered = await this.state.LandInstance.methods.isSeller(currentAddress).call();
-      console.log(registered);
-      this.setState({ registered: registered });
+      const currentAddress = web3.currentProvider.selectedAddress;
+      console.log('Current address:', currentAddress);
 
-      var count = await this.state.LandInstance.methods.getLandsCount().call();
-      count = parseInt(count);
-      console.log(typeof (count));
-      console.log(count);
-      //this.setState({count:count});
+      this.setState({ LandInstance: instance, web3, account: accounts[0] });
 
-      countarr.push(<ContractData contract="Land" method="getLandsCount" />);
-      userarr.push(<ContractData contract="Land" method="getBuyersCount" />);
-      reqsarr.push(<ContractData contract="Land" method="getRequestsCount" />);
+      const [verified, registered, landsCount, buyersCount, totalRequestsCount] = await Promise.all([
+        instance.methods.isVerified(currentAddress).call(),
+        instance.methods.isSeller(currentAddress).call(),
+        instance.methods.getLandsCount().call(),
+        instance.methods.getBuyersCount().call(),
+        instance.methods.getRequestsCount().call(),
+      ]);
 
-      var rowsArea = [];
-      var rowsCity = [];
-      var rowsState = [];
-      var rowsPrice = [];
-      var rowsPID = [];
-      var rowsSurvey = [];
-
-
-      for (var i = 1; i < count + 1; i++) {
-        rowsArea.push(<ContractData contract="Land" method="getArea" methodArgs={[i, { from: "0xa42A8B478E5e010609725C2d5A8fe6c0C4A939cB" }]} />);
-        rowsCity.push(<ContractData contract="Land" method="getCity" methodArgs={[i, { from: "0xa42A8B478E5e010609725C2d5A8fe6c0C4A939cB" }]} />);
-        rowsState.push(<ContractData contract="Land" method="getState" methodArgs={[i, { from: "0xa42A8B478E5e010609725C2d5A8fe6c0C4A939cB" }]} />);
-        rowsPrice.push(<ContractData contract="Land" method="getPrice" methodArgs={[i, { from: "0xa42A8B478E5e010609725C2d5A8fe6c0C4A939cB" }]} />);
-        rowsPID.push(<ContractData contract="Land" method="getPID" methodArgs={[i, { from: "0xa42A8B478E5e010609725C2d5A8fe6c0C4A939cB" }]} />);
-        rowsSurvey.push(<ContractData contract="Land" method="getSurveyNumber" methodArgs={[i, { from: "0xa42A8B478E5e010609725C2d5A8fe6c0C4A939cB" }]} />);
+      // Count only active requests (land still owned by this seller = not sold)
+      let requestsCount = 0;
+      const totalReqs = parseInt(totalRequestsCount);
+      for (let r = 1; r <= totalReqs; r++) {
+        const reqDetails = await instance.methods.getRequestDetails(r).call();
+        const landId = parseInt(reqDetails[2]);
+        const owner = await instance.methods.getLandOwner(landId).call();
+        if (owner.toLowerCase() === currentAddress.toLowerCase()) {
+          requestsCount++;
+        }
       }
 
+      const count = parseInt(landsCount);
 
-      for ( i = 0; i < count; i++) {
-        row.push(<tr><td>{i + 1}</td><td>{rowsArea[i]}</td><td>{rowsCity[i]}</td><td>{rowsState[i]}</td><td>{rowsPrice[i]}</td><td>{rowsPID[i]}</td><td>{rowsSurvey[i]}</td>
-        </tr>)
+      // Build land rows — only show lands still owned by this seller
+      const landRows = [];
+      let displayIndex = 1;
+      for (var i = 1; i <= count; i++) {
+        const owner = await instance.methods.getLandOwner(i).call();
+        // Skip lands that have been transferred away from this seller
+        if (owner.toLowerCase() !== currentAddress.toLowerCase()) continue;
 
+        const [area, city, state, price, pid, survey] = await Promise.all([
+          instance.methods.getArea(i).call(),
+          instance.methods.getCity(i).call(),
+          instance.methods.getState(i).call(),
+          instance.methods.getPrice(i).call(),
+          instance.methods.getPID(i).call(),
+          instance.methods.getSurveyNumber(i).call(),
+        ]);
+
+        landRows.push(
+          <tr key={i}>
+            <td>{displayIndex++}</td>
+            <td>{area}</td>
+            <td>{city}</td>
+            <td>{state}</td>
+            <td>{price}</td>
+            <td>{pid}</td>
+            <td>{survey}</td>
+          </tr>
+        );
       }
-      console.log(row);
+
+      this.setState({
+        verified,
+        registered,
+        landsCount: count,
+        buyersCount: parseInt(buyersCount),
+        requestsCount: parseInt(requestsCount),
+        landRows,
+        loading: false,
+      });
+
+      console.log('Seller owns', landRows.length, 'land(s)');
 
     } catch (error) {
-      // Catch any errors for any of the above operations.
-      alert(
-        `Failed to load web3, accounts, or contract. Check console for details.`,
-      );
-      console.error(error);
+      console.error('Failed to load seller dashboard:', error);
+      this.setState({ error: error.message, loading: false });
     }
   };
 
   render() {
-    if (!this.state.web3) {
-      return (
-        <div>
-          <div>
-            <h1>
-              <Spinner animation="border" variant="primary" />
-            </h1>
-          </div>
+    const { web3, loading, error, registered, verified, buyersCount, landsCount, requestsCount, landRows } = this.state;
 
+    if (!web3 || loading) {
+      return (
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '200px' }}>
+          <Spinner animation="border" variant="primary" />
+          <span style={{ marginLeft: '10px' }}>Loading dashboard...</span>
         </div>
       );
     }
 
-    if (!this.state.registered) {
+    if (error) {
       return (
         <div className="content">
-          <div>
-            <Row>
-              <Col xs="6">
-                <Card className="card-chart">
-                  <CardBody>
-                    <h1>
-                      You are not verified to view this page
-                    </h1>
-                  </CardBody>
-                </Card>
-              </Col>
-            </Row>
-          </div>
-
+          <Row><Col xs="12">
+            <Card><CardBody>
+              <h4 style={{ color: 'red' }}>Error loading dashboard</h4>
+              <p>{error}</p>
+            </CardBody></Card>
+          </Col></Row>
         </div>
       );
     }
 
+    if (!registered) {
+      return (
+        <div className="content">
+          <Row>
+            <Col xs="6">
+              <Card className="card-chart">
+                <CardBody>
+                  <h1>You are not registered as a seller</h1>
+                </CardBody>
+              </Card>
+            </Col>
+          </Row>
+        </div>
+      );
+    }
 
     return (
       <>
         <div className="content">
-          <DrizzleProvider options={drizzleOptions}>
-            <LoadingContainer>
-              <div className="main-section">
-                <Row>
-                  <Col lg="4">
-                    <div class="dashbord dashbord-skyblue">
-                      <div class="icon-section">
-                        <i class="fa fa-users" aria-hidden="true"></i><br />
-                        <medium>Total Buyers</medium><br />
-                        <p> {userarr} </p>
-                      </div>
-                      <div class="detail-section"><br />
-                      </div>
-                    </div>
-                  </Col>
-                  <Col lg="4">
-                    <div class="dashbord dashbord-orange">
-                      <div class="icon-section">
-                        <i class="fa fa-landmark" aria-hidden="true"></i><br />
-                        <medium>Registered Lands Count</medium><br />
-                        <p>{countarr}</p>
-                      </div>
-                      <div class="detail-section"><br />
-                      </div>
-                    </div>
-                  </Col>
-                  <Col lg="4">
-                    <div class="dashbord dashbord-blue">
-                      <div class="icon-section">
-                        <i class="fa fa-bell" aria-hidden="true"></i><br />
-                        <medium>Total Requests</medium><br />
-                        <p>{reqsarr}</p>
-                      </div>
-                      <div class="detail-section">
-                        <br />
-                      </div>
-                    </div>
-                  </Col>
-                </Row>
-              </div>
-            </LoadingContainer>
-          </DrizzleProvider>
+          {/* Stats row */}
+          <div className="main-section">
+            <Row>
+              <Col lg="4">
+                <div className="dashbord dashbord-skyblue">
+                  <div className="icon-section">
+                    <i className="fa fa-users" aria-hidden="true"></i><br />
+                    <medium>Total Buyers</medium><br />
+                    <p>{buyersCount}</p>
+                  </div>
+                  <div className="detail-section"><br /></div>
+                </div>
+              </Col>
+              <Col lg="4">
+                <div className="dashbord dashbord-orange">
+                  <div className="icon-section">
+                    <i className="fa fa-landmark" aria-hidden="true"></i><br />
+                    <medium>Registered Lands Count</medium><br />
+                    <p>{landsCount}</p>
+                  </div>
+                  <div className="detail-section"><br /></div>
+                </div>
+              </Col>
+              <Col lg="4">
+                <div className="dashbord dashbord-blue">
+                  <div className="icon-section">
+                    <i className="fa fa-bell" aria-hidden="true"></i><br />
+                    <medium>Total Requests</medium><br />
+                    <p>{requestsCount}</p>
+                  </div>
+                  <div className="detail-section"><br /></div>
+                </div>
+              </Col>
+            </Row>
+          </div>
+
+          {/* Action buttons */}
           <Row>
             <Col lg="4">
               <Card>
@@ -213,8 +210,7 @@ class SDash extends Component {
                 </CardHeader>
                 <CardBody>
                   <div className="chart-area">
-
-                    <Button href="/Seller/AddLand" disabled={!this.state.verified} className="btn-fill" color="primary">
+                    <Button href="/Seller/AddLand" disabled={!verified} className="btn-fill" color="primary">
                       Add Land
                     </Button>
                   </div>
@@ -228,7 +224,6 @@ class SDash extends Component {
                 </CardHeader>
                 <CardBody>
                   <div className="chart-area">
-
                     <Button href="/seller/sellerProfile" className="btn-fill" color="primary">
                       View Profile
                     </Button>
@@ -243,8 +238,7 @@ class SDash extends Component {
                 </CardHeader>
                 <CardBody>
                   <div className="chart-area">
-
-                    <Button href="/Seller/ApproveRequest" disabled={!this.state.verified} className="btn-fill" color="primary">
+                    <Button href="/Seller/ApproveRequest" disabled={!verified} className="btn-fill" color="primary">
                       View all Land Requests
                     </Button>
                   </div>
@@ -253,38 +247,42 @@ class SDash extends Component {
             </Col>
           </Row>
 
-          <DrizzleProvider options={drizzleOptions}>
-            <LoadingContainer>
-              <Row>
-                <Col lg="12" md="12">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle tag="h4">Lands Info
-                      </CardTitle>
-                    </CardHeader>
-                    <CardBody>
-                      <Table className="tablesorter" responsive color="black">
-                        <thead className="text-primary">
-                          <tr>
-                            <th>#</th>
-                            <th>Area</th>
-                            <th>City</th>
-                            <th>State</th>
-                            <th>Price</th>
-                            <th>Property PID</th>
-                            <th>Survey Number</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {row}
-                        </tbody>
-                      </Table>
-                    </CardBody>
-                  </Card>
-                </Col>
-              </Row>
-            </LoadingContainer>
-          </DrizzleProvider>
+          {/* Lands Info Table */}
+          <Row>
+            <Col lg="12" md="12">
+              <Card>
+                <CardHeader>
+                  <CardTitle tag="h4">Lands Info</CardTitle>
+                </CardHeader>
+                <CardBody>
+                  <Table className="tablesorter" responsive color="black">
+                    <thead className="text-primary">
+                      <tr>
+                        <th>#</th>
+                        <th>Area</th>
+                        <th>City</th>
+                        <th>State</th>
+                        <th>Price in ETH</th>
+                        <th>Property PID</th>
+                        <th>Survey Number</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {landRows.length === 0 ? (
+                        <tr>
+                          <td colSpan="7" style={{ textAlign: 'center', color: '#999' }}>
+                            No lands owned — all sold or none added yet.
+                          </td>
+                        </tr>
+                      ) : landRows}
+                    </tbody>
+                  </Table>
+                </CardBody>
+              </Card>
+            </Col>
+          </Row>
+
+          {/* View Images */}
           <Row>
             <Col lg="4">
               <Card>
@@ -301,9 +299,7 @@ class SDash extends Component {
           </Row>
         </div>
       </>
-
     );
-
   }
 }
 

@@ -4,6 +4,7 @@ import viewImage from "./views/viewImage";
 import OwnedLands from "./views/OwnedLands";
 import MakePayment from "./views/MakePayment";
 import updateBuyer from "./views/updateBuyer";
+import LandGallery from "./views/LandGallery";
 import Help from "./Help";
 
 var routes = [
@@ -25,10 +26,18 @@ var routes = [
   },
   {
     path: "/viewImage",
-    name: "Land Gallery",
+    name: "Land Images",
     rtlName: "الرموز",
     icon: "tim-icons icon-image-02",
     component: viewImage,
+    layout: "/admin",
+  },
+  {
+    path: "/LandGallery",
+    name: "Land Gallery Map",
+    rtlName: "الرموز",
+    icon: "tim-icons icon-map-big",
+    component: LandGallery,
     layout: "/admin",
   },
   {

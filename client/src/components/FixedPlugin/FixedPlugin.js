@@ -85,7 +85,7 @@ function FixedPlugin(props) {
             </ThemeContext.Consumer>
           </li>
           <li className="button-container">
-            <Button
+            {/* <Button
               color="default"
               block
               className="btn-round"
@@ -93,7 +93,7 @@ function FixedPlugin(props) {
               href="https://demos.creative-tim.com/black-dashboard-react/#/documentation/tutorial"
             >
               Documentation
-            </Button>
+            </Button> */}
           </li>
         </ul>
       </Dropdown>

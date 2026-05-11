@@ -117,10 +117,10 @@ class updateSeller extends Component {
     updateSeller = async () => {
         if (this.state.name === '' || this.state.age === '' || this.state.idNo === '' || this.state.kraPin === '' || this.state.landsOwned === '') {
             alert("All the fields are compulsory!");
-        } else if (this.state.idNo.length !== 8) {
-            alert("ID Number should be 8 digits long!");
+        } else if (this.state.idNo.length !== 12) {
+            alert("Aadhar Number should be 12 digits long!");
         } else if (this.state.kraPin.length !== 10) {
-            alert("KRA PIN should be a 10 digit unique number!");
+            alert("Pan Card should be a 10 digit unique number!");
         } else if (!Number(this.state.age)) {
             alert("Your age must be a number");
         } else {
@@ -217,7 +217,7 @@ class updateSeller extends Component {
                                             <Row>
                                                 <Col md="12">
                                                     <FormGroup>
-                                                        <label>ID Number</label>
+                                                        <label>Aadhar Card Number</label>
                                                         <Input
                                                             type="text"
                                                             value={this.state.idNo}
@@ -229,7 +229,7 @@ class updateSeller extends Component {
                                             <Row>
                                                 <Col md="12">
                                                     <FormGroup>
-                                                        <label>KRA Number</label>
+                                                        <label>Pan Card Number</label>
                                                         <Input
                                                             type="text"
                                                             value={this.state.kraPin}

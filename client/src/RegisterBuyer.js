@@ -3,6 +3,7 @@ import { Button, FormControl, FormFile, FormGroup, Spinner } from 'react-bootstr
 import LandContract from "./artifacts/Land.json";
 import getWeb3 from "./getWeb3";
 import ipfs from './ipfs';
+import './index.css';
 
 
 //import Navigation from './Navigation'
@@ -82,10 +83,10 @@ class RegisterBuyer extends Component {
 
         if (this.state.name === '' || this.state.age === '' || this.state.city === '' || this.state.idNo === '' || this.state.kraPin === '') {
             alert("All the fields are compulsory!");
-        } else if (!Number(this.state.idNo) || this.state.idNo.length !== 8) {
-            alert("ID Number should be 8 digits long!");
+        } else if (!Number(this.state.idNo) || this.state.idNo.length !== 12) {
+            alert("Aadhar Number should be 12 digits long!");
         } else if (this.state.kraPin.length !== 10) {
-            alert("KRA Pin should be a 10 digit unique number!");
+            alert("Pan Card should be a 10 digit unique number!");
         } else if (!Number(this.state.age) || this.state.age < 18) {
             console.log("Age give ", this.state.age);
             console.log("Age validated ", !Number(this.state.age));
@@ -153,9 +154,9 @@ class RegisterBuyer extends Component {
                 <div className="bodyC">
 
                     <div className="img-wrapper">
-                        <img src="https://i.pinimg.com/originals/71/6e/00/716e00537e8526347390d64ec900107d.png" className="logo" alt="" />
+                        {/* <img src="https://i.pinimg.com/originals/71/6e/00/716e00537e8526347390d64ec900107d.png" className="logo" alt="" /> */}
                         <div className="wine-text-container">
-                            <div className="site-title wood-text">Land Registration System</div>
+                            <div className="site-title">Land Registration System</div>
                         </div>
                     </div>
                     <div className="auth-wrapper">
@@ -177,10 +178,13 @@ class RegisterBuyer extends Component {
         return (
             <div className="bodyC">
                 <div className="img-wrapper">
-                    <img src="https://i.pinimg.com/originals/71/6e/00/716e00537e8526347390d64ec900107d.png" className="logo" alt="" />
+                    {/* <img src="https://i.pinimg.com/originals/71/6e/00/716e00537e8526347390d64ec900107d.png" className="logo" alt="" /> */}
                     <div className="wine-text-container">
-                        <div className="site-title wood-text">Land Registry</div>
+                        <div className="site-title">Land Registry</div>
                     </div>
+                </div>
+                <div>
+                   <br></br>
                 </div>
                 <div className="auth-wrapper">
                     <div className="auth-inner">
@@ -251,7 +255,7 @@ class RegisterBuyer extends Component {
 
                                 <FormGroup>
                                     <div className="form-label">
-                                        Enter ID No --
+                                        Enter Aadhar Card No --
                                     </div>
                                     <div className="form-input">
                                         <FormControl
@@ -264,7 +268,7 @@ class RegisterBuyer extends Component {
 
                                 <FormGroup>
                                     <div className="form-label">
-                                        Enter KRA pin --
+                                        Enter Pan Card No --
                                     </div>
                                     <div className="form-input">
                                         <FormControl

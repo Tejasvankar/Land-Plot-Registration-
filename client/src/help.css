@@ -12,7 +12,7 @@
       transition: 0.3s; }
     #container #searchSection {
       position: relative;
-      top: 40%;
+      top: 10%;
       -webkit-transition: 0.3s;
       transition: 0.3s; }
       #container #searchSection h1 {

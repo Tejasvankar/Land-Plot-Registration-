@@ -31,7 +31,7 @@ const data = {
         },
         {
             title: "Who has created this project?",
-            content: "This is a  project built by Eddie Muiruri. You can reach out to us in case of any queries!",
+            content: "This is a  project built by Team Mescoe. You can reach out to us in case of any queries!",
         },
     ],
 };
@@ -65,7 +65,7 @@ export default function Help() {
 
             <div className="container">
                 <h1></h1>
-                <div className="embed-responsive embed-responsive-16by9">
+                <div className="">
                    
                 </div>
 

@@ -20,8 +20,7 @@ const drizzleOptions = {
 }
 
 
-var row = [];
-var landOwner = [];
+// Moved row/landOwner into component state to avoid stale module-level variables
 
 class Dashboard extends Component {
   constructor(props) {
@@ -33,28 +32,37 @@ class Dashboard extends Component {
       web3: null,
       count: 0,
       requested: false,
+      rows: [],
     }
   }
 
 
-  makePayment = (seller_address, amount, land_id) => async () => {
-    // alert(amount);
+  makePayment = (seller_address, amount, land_id) => async (e) => {
+    try {
+      const { LandInstance, account, web3 } = this.state;
+      if (!LandInstance || !account || !web3) {
+        alert("Web3 or contract not loaded yet. Please refresh and try again.");
+        return;
+      }
 
-    amount = amount * 0.0000057;
-    alert(amount);
-    await this.state.LandInstance.methods.payment(
-      seller_address,
-      land_id
-    ).send({
-      from: this.state.account,
-      value: this.state.web3.utils.toWei(amount.toString(), "ether"),
-      gas: 2100000
-    }).then(response => {
-      this.props.history.push("#");
-    });
-    //Reload
-    window.location.reload(false);
+      const amountInEther = parseFloat((amount * 0.0000057).toFixed(10)).toString();
+      alert(`Sending ${amountInEther} ETH to ${seller_address}`);
 
+      await LandInstance.methods.payment(
+        seller_address,
+        land_id
+      ).send({
+        from: account,
+        value: web3.utils.toWei(amountInEther, "ether"),
+        gas: 2100000
+      });
+
+      //Reload
+      window.location.reload(false);
+    } catch (error) {
+      console.error("Payment failed:", error);
+      alert("Payment failed: " + error.message);
+    }
   }
 
   componentDidMount = async () => {
@@ -98,20 +106,31 @@ class Dashboard extends Component {
         dict[i] = address;
       }
 
-      for ( i = 0; i < count; i++) {
+      const rows = [];
+      for (i = 0; i < count; i++) {
         var paid = await this.state.LandInstance.methods.isPaid(i + 1).call();
         var price = await this.state.LandInstance.methods.getPrice(i + 1).call();
-        row.push(<tr><td>{i + 1}</td><td>{dict[i + 1]}</td><td>{price}</td>
-          <td>
-            <Button onClick={this.makePayment(dict[i + 1], price, i + 1)}
-              disabled={paid} className="btn btn-success">
-              Make Payment
-            </Button>
-          </td>
-        </tr>)
-
+        const landIndex = i + 1;
+        const ownerAddr = dict[landIndex];
+        rows.push(
+          <tr key={landIndex}>
+            <td>{landIndex}</td>
+            <td>{ownerAddr}</td>
+            <td>{price}</td>
+            <td>
+              <Button
+                onClick={this.makePayment(ownerAddr, price, landIndex)}
+                disabled={paid}
+                className="btn btn-success"
+              >
+                Make Payment
+              </Button>
+            </td>
+          </tr>
+        );
       }
-      console.log(row);
+      this.setState({ rows });
+      console.log(rows);
 
 
 
@@ -171,7 +190,7 @@ class Dashboard extends Component {
                 <Col lg="12" md="12">
                   <Card>
                     <CardHeader>
-                      <CardTitle tag="h4">Payment for Lands<span className="duration">Ksh 1 = 0.0000057 Ether</span></CardTitle>
+                      <CardTitle tag="h4">Payment for Lands</CardTitle>
 
                     </CardHeader>
                     <CardBody>
@@ -180,12 +199,12 @@ class Dashboard extends Component {
                           <tr>
                             <th>#</th>
                             <th>Land Owner</th>
-                            <th>Price ( in Ksh )</th>
+                            <th>Price in ETH</th>
                             <th>Make Payment</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {row}
+                          {this.state.rows}
                         </tbody>
                       </Table>
                     </CardBody>

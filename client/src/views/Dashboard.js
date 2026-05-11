@@ -120,7 +120,7 @@ class Dashboard extends Component {
 
       console.log(dict[1]);
 
-      for ( i = 1; i < count + 1; i++) {
+      for (i = 1; i < count + 1; i++) {
         rowsArea.push(<ContractData contract="Land" method="getArea" methodArgs={[i, { from: "0xa42A8B478E5e010609725C2d5A8fe6c0C4A939cB" }]} />);
         rowsCity.push(<ContractData contract="Land" method="getCity" methodArgs={[i, { from: "0xa42A8B478E5e010609725C2d5A8fe6c0C4A939cB" }]} />);
         rowsState.push(<ContractData contract="Land" method="getState" methodArgs={[i, { from: "0xa42A8B478E5e010609725C2d5A8fe6c0C4A939cB" }]} />);
@@ -284,6 +284,38 @@ class Dashboard extends Component {
               </Card>
             </Col>
           </Row>
+          <Row>
+            <Col lg="6">
+              <Card>
+                <CardHeader>
+                  <h5 className="title">Land Gallery - Map View</h5>
+                </CardHeader>
+                <CardBody>
+                  <div className="chart-area">
+                    <p className="text-muted">Browse all available lands on an interactive map</p>
+                    <Button href="/admin/LandGallery" className="btn-fill" color="info">
+                      <i className="tim-icons icon-map-big"></i> View Land Gallery Map
+                    </Button>
+                  </div>
+                </CardBody>
+              </Card>
+            </Col>
+            <Col lg="6">
+              <Card>
+                <CardHeader>
+                  <h5 className="title">Land Images Gallery</h5>
+                </CardHeader>
+                <CardBody>
+                  <div className="chart-area">
+                    <p className="text-muted">View land images and detailed information</p>
+                    <Button href="/admin/viewImage" className="btn-fill" color="success">
+                      <i className="tim-icons icon-image-02"></i> View Land Images
+                    </Button>
+                  </div>
+                </CardBody>
+              </Card>
+            </Col>
+          </Row>
           <DrizzleProvider options={drizzleOptions}>
             <LoadingContainer>
               <Row>
@@ -300,7 +332,7 @@ class Dashboard extends Component {
                             <th>Area</th>
                             <th>City</th>
                             <th>State</th>
-                            <th>Price</th>
+                            <th>Price in ETH</th>
                             <th>Property PID</th>
                             <th>Survey Number</th>
                             <th>Request Land</th>

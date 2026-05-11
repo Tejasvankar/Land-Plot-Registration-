@@ -2,6 +2,7 @@ import React, { Component } from 'react'
 import LandContract from "./artifacts/Land.json"
 import getWeb3 from "./getWeb3"
 import ipfs from './ipfs';
+import './index.css';
 
 import { FormGroup, FormControl, Button, Spinner, FormFile } from 'react-bootstrap'
 
@@ -80,10 +81,10 @@ class RegisterSeller extends Component {
         await new Promise(resolve => setTimeout(resolve, 10000));
         if (this.state.name === '' || this.state.age === '' || this.state.idNo === '' || this.state.kraPin === '' || this.state.landsOwned === '') {
             alert("All the fields are compulsory!");
-        } else if (!Number(this.state.idNo) || this.state.idNo.length !== 8) {
-            alert("ID Number should be 8 digits long!");
+        } else if (!Number(this.state.idNo) || this.state.idNo.length !== 12) {
+            alert("Aadhar Number should be 12 digits long!");
         } else if (this.state.kraPin.length !== 10) {
-            alert("KRA pin should be a 10 digit unique number!");
+            alert("Pan Card should be a 10 digit unique number!");
         } else if (!Number(this.state.age) || this.state.age < 21) {
             alert("Your age must be older than 21");
         } else {
@@ -138,9 +139,9 @@ class RegisterSeller extends Component {
             return (
                 <div>
                     <div className="img-wrapper">
-                        <img src="https://i.pinimg.com/originals/71/6e/00/716e00537e8526347390d64ec900107d.png" className="logo" alt=""/>
+                        {/* <img src="https://i.pinimg.com/originals/71/6e/00/716e00537e8526347390d64ec900107d.png" className="logo" alt=""/> */}
                         <div className="wine-text-container">
-                            <div className="site-title wood-text">Land Registry</div>
+                            <div className="site-title">Land Registry</div>
                         </div>
                     </div>
                     <div className="auth-wrapper">
@@ -163,9 +164,9 @@ class RegisterSeller extends Component {
             <div className="bodyC">
 
                 <div className="img-wrapper">
-                    <img src="https://i.pinimg.com/originals/71/6e/00/716e00537e8526347390d64ec900107d.png" className="logo" alt="" />
+                    {/* <img src="https://i.pinimg.com/originals/71/6e/00/716e00537e8526347390d64ec900107d.png" className="logo" alt="" /> */}
                     <div className="wine-text-container">
-                        <div className="site-title wood-text">Land Registry</div>
+                        <div className="site-title">Land Registry</div>
                     </div>
                 </div>
                 <div className="auth-wrapper">
@@ -211,7 +212,7 @@ class RegisterSeller extends Component {
 
                                 <FormGroup>
                                     <div className="form-label">
-                                        Enter ID No --
+                                        Enter Aadhar Card No --
                       </div>
                                     <div className="form-input">
                                         <FormControl
@@ -224,7 +225,7 @@ class RegisterSeller extends Component {
 
                                 <FormGroup>
                                     <div className="form-label">
-                                        Enter KRA pin --
+                                        Enter Pan Card No --
                       </div>
                                     <div className="form-input">
                                         <FormControl

@@ -13,6 +13,7 @@ import {
 import '../../node_modules/bootstrap/dist/css/bootstrap.min.css';
 import Land from "../artifacts/Land.json";
 import getWeb3 from "../getWeb3";
+import { getIpfsUrl } from "../ipfsUtils";
 import "../index.css";
 
 
@@ -143,7 +144,7 @@ class buyerProfile extends Component {
         <Row>
           <Col md="12">
             <FormGroup>
-              <label>ID Number</label>
+              <label>Aadhar Card Number</label>
               <Input
                 disabled
                 type="text"
@@ -155,7 +156,7 @@ class buyerProfile extends Component {
         <Row>
           <Col md="12">
             <FormGroup>
-              <label>KRA Pin</label>
+              <label>Pan Card Number</label>
               <Input
                 disabled
                 type="text"
@@ -168,7 +169,13 @@ class buyerProfile extends Component {
           <Col md="12">
             <FormGroup>
               <label>Your ID Document</label>
-              <div class="post-meta"><span class="timestamp"> <a href={`https://ipfs.io/ipfs/${buyer[3]}`} target="_blank" rel="noreferrer">Here</a></span></div>
+              <div class="post-meta"><span class="timestamp">
+                {buyer[3] && buyer[3] !== '' && buyer[3] !== '0' ? (
+                  <a href={getIpfsUrl(buyer[3])} target="_blank" rel="noreferrer">View Document</a>
+                ) : (
+                  <span style={{ color: '#999' }}>No document uploaded</span>
+                )}
+              </span></div>
             </FormGroup>
           </Col>
         </Row>

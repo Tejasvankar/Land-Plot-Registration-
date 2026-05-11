@@ -11,6 +11,8 @@ contract Land {
         uint physicalSurveyNumber;
         string ipfsHash;
         string document;
+        string latitude;
+        string longitude;
     }
 
     struct Buyer{
@@ -140,6 +142,14 @@ contract Land {
         return lands[i].document;
     }
     
+    function getLatitude(uint i) public view returns (string memory) {
+        return lands[i].latitude;
+    }
+    
+    function getLongitude(uint i) public view returns (string memory) {
+        return lands[i].longitude;
+    }
+    
     function getLandOwner(uint id) public view returns (address) {
         return LandOwner[id];
     }
@@ -221,10 +231,10 @@ contract Land {
         }
     }
 
-    function addLand(uint _area, string memory _city,string memory _state, uint landPrice, uint _propertyPID,uint _surveyNum,string memory _ipfsHash, string memory _document) public {
+    function addLand(uint _area, string memory _city,string memory _state, uint landPrice, uint _propertyPID,uint _surveyNum,string memory _ipfsHash, string memory _document, string memory _latitude, string memory _longitude) public {
         require((isSeller(msg.sender)) && (isVerified(msg.sender)));
         landsCount++;
-        lands[landsCount] = Landreg(landsCount, _area, _city, _state, landPrice,_propertyPID, _surveyNum, _ipfsHash, _document);
+        lands[landsCount] = Landreg(landsCount, _area, _city, _state, landPrice,_propertyPID, _surveyNum, _ipfsHash, _document, _latitude, _longitude);
         LandOwner[landsCount] = msg.sender;
         // emit AddingLand(landsCount);
     }

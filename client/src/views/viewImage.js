@@ -1,7 +1,3 @@
-import {
-  ContractData, LoadingContainer
-} from '@drizzle/react-components';
-import { DrizzleProvider } from '@drizzle/react-plugin';
 import React, { Component } from 'react';
 import { Spinner } from 'react-bootstrap';
 // reactstrap components
@@ -10,17 +6,8 @@ import {
 } from "reactstrap";
 import Land from "../artifacts/Land.json";
 import getWeb3 from "../getWeb3";
+import { getIpfsUrl } from "../ipfsUtils";
 import "../index.css";
-
-
-
-const drizzleOptions = {
-  contracts: [Land]
-}
-
-var verified;
-var row = [];
-var rowsIpfs = [];
 
 class viewImage extends Component {
   constructor(props) {
@@ -30,34 +17,23 @@ class viewImage extends Component {
       LandInstance: undefined,
       account: null,
       web3: null,
-      flag: null,
-      verified: '',
-      registered: '',
-      count: 0,
-      id: '',
+      rows: [],
+      loading: true,
+      error: null,
     }
-  }
-
-  viewImage = (landId) => {
-    alert(landId);
-    this.props.history.push({
-      pathname: '/viewImage',
-    })
   }
 
   componentDidMount = async () => {
-    //For refreshing page only once
+    // For refreshing page only once
     if (!window.location.hash) {
       window.location = window.location + '#loaded';
       window.location.reload();
+      return;
     }
 
     try {
-      //Get network provider and web3 instance
       const web3 = await getWeb3();
-
       const accounts = await web3.eth.getAccounts();
-
       const networkId = await web3.eth.net.getId();
       const deployedNetwork = Land.networks[networkId];
       const instance = new web3.eth.Contract(
@@ -65,141 +41,163 @@ class viewImage extends Component {
         deployedNetwork && deployedNetwork.address,
       );
 
-      const currentAddress = await web3.currentProvider.selectedAddress;
-      console.log(currentAddress);
       this.setState({ LandInstance: instance, web3: web3, account: accounts[0] });
-      verified = await this.state.LandInstance.methods.isVerified(currentAddress).call();
-      console.log(verified);
-      this.setState({ verified: verified });
-      var registered = true;
-      this.setState({ registered: registered });
 
-      var count = await this.state.LandInstance.methods.getLandsCount().call();
+      var count = await instance.methods.getLandsCount().call();
       count = parseInt(count);
-      console.log(typeof (count));
-      console.log(count);
-      //this.setState({count:count});
+      console.log('Land count:', count);
 
-      var rowsArea = [];
-      var rowsCity = [];
-      var rowsState = [];
-      var rowsSt = [];
-      var rowsPrice = [];
-      var rowsPID = [];
-      var rowsSurvey = [];
-      var rowsIpfs = [];
-      var rowsDocs = [];
+      const rows = [];
 
-      for (var i = 1; i < count + 1; i++) {
-        rowsArea.push(<ContractData contract="Land" method="getArea" methodArgs={[i, { from: "0xa42A8B478E5e010609725C2d5A8fe6c0C4A939cB" }]} />);
-        rowsCity.push(<ContractData contract="Land" method="getCity" methodArgs={[i, { from: "0xa42A8B478E5e010609725C2d5A8fe6c0C4A939cB" }]} />);
-        rowsState.push(<ContractData contract="Land" method="getState" methodArgs={[i, { from: "0xa42A8B478E5e010609725C2d5A8fe6c0C4A939cB" }]} />);
-        rowsSt.push(<ContractData contract="Land" method="getStatus" methodArgs={[i, { from: "0xa42A8B478E5e010609725C2d5A8fe6c0C4A939cB" }]} />);
-        rowsPrice.push(<ContractData contract="Land" method="getPrice" methodArgs={[i, { from: "0xa42A8B478E5e010609725C2d5A8fe6c0C4A939cB" }]} />);
-        rowsPID.push(<ContractData contract="Land" method="getPID" methodArgs={[i, { from: "0xa42A8B478E5e010609725C2d5A8fe6c0C4A939cB" }]} />);
-        rowsSurvey.push(<ContractData contract="Land" method="getSurveyNumber" methodArgs={[i, { from: "0xa42A8B478E5e010609725C2d5A8fe6c0C4A939cB" }]} />);
-        // rowsIpfs.push((<ContractData contract="Land" method="getImage"  methodArgs={[i, { from: "0xa42A8B478E5e010609725C2d5A8fe6c0C4A939cB" }]} />));
+      for (var i = 1; i <= count; i++) {
+        // Fetch all land details directly via web3
+        const [area, city, state, price, pid, survey, landImg, document] = await Promise.all([
+          instance.methods.getArea(i).call(),
+          instance.methods.getCity(i).call(),
+          instance.methods.getState(i).call(),
+          instance.methods.getPrice(i).call(),
+          instance.methods.getPID(i).call(),
+          instance.methods.getSurveyNumber(i).call(),
+          instance.methods.getImage(i).call(),
+          instance.methods.getDocument(i).call(),
+        ]);
+
+        const imgSrc = landImg && landImg !== '' && landImg !== '0'
+          ? getIpfsUrl(landImg)
+          : null;
+
+        const docUrl = document && document !== '' && document !== '0'
+          ? getIpfsUrl(document)
+          : null;
+
+        const landIndex = i;
+        rows.push(
+          <Col xs="6" key={landIndex}>
+            <div className="post-module">
+              <div className="thumbnail">
+                <div className="date">
+                  <div className="day">{landIndex}</div>
+                </div>
+                {imgSrc ? (
+                  <img
+                    src={imgSrc}
+                    alt={`Land ${landIndex}`}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      objectPosition: 'center',
+                      display: 'block',
+                    }}
+                    onError={(e) => {
+                      e.target.style.display = 'none';
+                    }}
+                  />
+                ) : (
+                  <div style={{ textAlign: 'center', color: '#999', background: '#f5f5f5', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    No image available
+                  </div>
+                )}
+              </div>
+
+              <div className="post-content">
+                <div className="category">Land #{landIndex}</div>
+                <h1 className="title">{area} Sq. m.</h1>
+                <h2 className="sub_title">{city}, {state}</h2>
+                <p className="description">
+                  PID: {pid}<br />
+                  Survey No.: {survey}
+                </p>
+                <div className="post-meta">
+                  <span className="timestamp">Price in ETH: {price}</span>
+                </div>
+                <div className="post-meta">
+                  <span className="timestamp">
+                    {docUrl ? (
+                      <>View Verified Land &nbsp;<a href={docUrl} target="_blank" rel="noreferrer">Document</a></>
+                    ) : (
+                      <span style={{ color: '#999' }}>No document available</span>
+                    )}
+                  </span>
+                </div>
+                <div>
+                  <a href='http://127.0.0.1:5501/index.html'>View in 360 degree</a>
+                </div>
+              </div>
+            </div>
+          </Col>
+        );
       }
 
-
-      for ( i = 1; i < count + 1; i++) {
-        var landImg = await this.state.LandInstance.methods.getImage(i).call();
-        rowsIpfs.push(landImg)
-        var document = await this.state.LandInstance.methods.getDocument(i).call();
-        rowsDocs.push(document);
-        // row.push(<> <Col xs="6"><Card style={{textAlign: "center"}}>
-        //   <CardHeader><CardTitle><h2>Land {i}</h2></CardTitle></CardHeader>
-        // <CardBody><div><img src={`https://ipfs.io/ipfs/${landImg}`} alt="" width="90%" height="90%" style={{marginBottom:"10px"}}/><p>Area: {rowsArea[i-1]}</p><p>City: {rowsCity[i-1]}</p><p>State: {rowsState[i-1]}</p><p>PID: {rowsPID[i-1]}</p><p>Price: {rowsPrice[i-1]}</p> 
-        // </div></CardBody></Card></Col></>)
-        row.push(<Col xs="6">
-
-          <div class="post-module">
-
-            <div class="thumbnail">
-              <div class="date">
-                <div class="day">{i}</div>
-              </div><img src={`https://ipfs.io/ipfs/${landImg}`} alt="nice" />
-            </div>
-
-            <div class="post-content">
-              <div class="category">Photos</div>
-              <h1 class="title">{rowsArea[i - 1]} Sq. m.</h1>
-              <h2 class="sub_title">{rowsCity[i - 1]}, {rowsState[i - 1]}</h2>
-              <p class="description">PID: {rowsPID[i - 1]}<br /> Survey No.: {rowsSurvey[i - 1]}</p>
-              <div class="post-meta"><span class="timestamp">Price: Ksh {rowsPrice[i - 1]}</span></div>
-              <div class="post-meta"><span class="timestamp">View Verified Land  <a href={`https://ipfs.io/ipfs/${document}`} target="_blank" rel="noreferrer">Document</a></span></div>
-            </div>
-          </div>
-        </Col>)
-      }
-      console.log(row)
-
-
+      this.setState({ rows, loading: false });
+      console.log('Loaded', rows.length, 'land cards');
 
     } catch (error) {
-      // Catch any errors for any of the above operations.
-      alert(
-        `Failed to load web3, accounts, or contract. Check console for details.`,
-      );
-      console.error(error);
+      console.error('Failed to load land data:', error);
+      this.setState({ error: error.message, loading: false });
     }
   };
 
   render() {
-    if (!this.state.web3) {
-      return (
-        <div>
-          <div>
-            <h1>
-              <Spinner animation="border" variant="primary" />
-            </h1>
-          </div>
+    const { web3, loading, error, rows } = this.state;
 
+    if (!web3) {
+      return (
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '200px' }}>
+          <Spinner animation="border" variant="primary" />
         </div>
       );
     }
 
-    if (!this.state.registered || !this.state.verified) {
+    if (error) {
       return (
         <div className="content">
-          <div>
-            <Row>
-              <Col xs="6">
-                <Card>
-                  <CardBody>
-                    <h1>
-                      You are not verified to view this page
-                    </h1>
-                  </CardBody>
-                </Card>
-              </Col>
-            </Row>
-          </div>
-
+          <Row>
+            <Col xs="12">
+              <Card>
+                <CardBody>
+                  <h4 style={{ color: 'red' }}>Error loading land data</h4>
+                  <p>{error}</p>
+                </CardBody>
+              </Card>
+            </Col>
+          </Row>
         </div>
       );
     }
 
+    if (loading) {
+      return (
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '200px' }}>
+          <Spinner animation="border" variant="primary" />
+          <span style={{ marginLeft: '10px' }}>Loading land images...</span>
+        </div>
+      );
+    }
+
+    if (rows.length === 0) {
+      return (
+        <div className="content">
+          <Row>
+            <Col xs="12">
+              <Card>
+                <CardBody>
+                  <h4>No lands found on the blockchain.</h4>
+                </CardBody>
+              </Card>
+            </Col>
+          </Row>
+        </div>
+      );
+    }
 
     return (
-      <>
-        <div className="content">
-          <DrizzleProvider options={drizzleOptions}>
-            <LoadingContainer>
-
-              <Row>
-
-                {row}
-
-              </Row>
-            </LoadingContainer>
-          </DrizzleProvider>
-
-        </div>
-      </>
-
+      <div className="content">
+        <Row>
+          {rows}
+        </Row>
+      </div>
     );
-
   }
 }
 

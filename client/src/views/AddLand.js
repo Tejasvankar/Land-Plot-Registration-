@@ -2,6 +2,7 @@ import React, { Component } from 'react';
 import LandContract from "../artifacts/Land.json";
 import getWeb3 from "../getWeb3";
 import ipfs from '../ipfs';
+import MapComponent from '../components/MapComponent';
 
 import {
   Button,
@@ -16,7 +17,7 @@ import {
   Row,
   Col,
 } from "reactstrap";
-import { Spinner,   FormFile} from 'react-bootstrap';
+import { Spinner, FormFile } from 'react-bootstrap';
 import '../../node_modules/bootstrap/dist/css/bootstrap.min.css';
 
 
@@ -42,6 +43,9 @@ class AddLand extends Component {
       surveyNum: '',
       buffer2: null,
       document: '',
+      latitude: '',
+      longitude: '',
+      selectedPosition: null,
     }
     this.captureFile = this.captureFile.bind(this);
     this.addimage = this.addimage.bind(this);
@@ -125,27 +129,47 @@ class AddLand extends Component {
     await new Promise(resolve => setTimeout(resolve, 15000));
     if (this.state.area === '' || this.state.city === '' || this.state.stateLoc === '' || this.state.price === '' || this.state.propertyPID === '' || this.state.surveyNum === '') {
       alert("All the fields are compulsory!");
+      return;
     } else if ((!Number(this.state.area)) || (!Number(this.state.price))) {
       alert("Land area and Price of Land must be a number!");
-    } else {
+      return;
+    } else if (!Number(this.state.propertyPID) || isNaN(this.state.propertyPID)) {
+      alert("Property PID must be a valid number (no letters or special characters)!");
+      return;
+    } else if (!Number(this.state.surveyNum) || isNaN(this.state.surveyNum)) {
+      alert("Physical Survey Number must be a valid number (no letters or special characters)!");
+      return;
+    }
+
+    // Use default coordinates if not provided
+    const latitude = this.state.latitude || "0";
+    const longitude = this.state.longitude || "0";
+
+    try {
+      console.log("Adding land with coordinates:", latitude, longitude);
       await this.state.LandInstance.methods.addLand(
         this.state.area,
         this.state.city,
         this.state.stateLoc,
-        this.state.price, 
+        this.state.price,
         this.state.propertyPID,
         this.state.surveyNum,
-        this.state.ipfsHash, 
-        this.state.document)
+        this.state.ipfsHash,
+        this.state.document,
+        latitude,
+        longitude)
         .send({
           from: this.state.account,
           gas: 2100000
-        }).then(response => {
-          this.props.history.push("/Seller/SellerDashboard");
         });
 
+      alert("Land added successfully!");
+      this.props.history.push("/Seller/SellerDashboard");
       //Reload
       window.location.reload(false);
+    } catch (error) {
+      console.error("Error adding land:", error);
+      alert("Failed to add land: " + (error.message || "Unknown error"));
     }
   }
   // _city,string  _state, uint landPrice, uint _propertyPID,uint _surveyNum,string memory _ipfsHash
@@ -177,7 +201,7 @@ class AddLand extends Component {
       this.setState({ buffer: Buffer(reader.result) })
       console.log('buffer', this.state.buffer)
     }
-    console.log('caoture file...')
+    console.log('capture file...')
   }
   captureDoc(event) {
     event.preventDefault()
@@ -188,7 +212,31 @@ class AddLand extends Component {
       this.setState({ buffer2: Buffer(reader2.result) })
       console.log('buffer2', this.state.buffer2)
     }
-    console.log('caoture doc...')
+    console.log('capture doc...')
+  }
+
+  updateLatitude = event => {
+    const lat = event.target.value;
+    this.setState({ latitude: lat });
+    if (lat && this.state.longitude) {
+      this.setState({ selectedPosition: { lat: parseFloat(lat), lng: parseFloat(this.state.longitude) } });
+    }
+  }
+
+  updateLongitude = event => {
+    const lng = event.target.value;
+    this.setState({ longitude: lng });
+    if (this.state.latitude && lng) {
+      this.setState({ selectedPosition: { lat: parseFloat(this.state.latitude), lng: parseFloat(lng) } });
+    }
+  }
+
+  handleMapLocationSelect = (latlng) => {
+    this.setState({
+      latitude: latlng.lat.toFixed(6),
+      longitude: latlng.lng.toFixed(6),
+      selectedPosition: latlng
+    });
   }
 
   render() {
@@ -215,7 +263,7 @@ class AddLand extends Component {
                   <CardBody>
                     <h1>
                       You are not verified to view this page
-                                        </h1>
+                    </h1>
                   </CardBody>
                 </Card>
               </Col>
@@ -266,9 +314,9 @@ class AddLand extends Component {
                   <Row>
                     <Col md="12">
                       <FormGroup>
-                        <label>County</label>
+                        <label>Country</label>
                         <Input
-                          placeholder="County"
+                          placeholder="Country"
                           type="text"
                           value={this.state.stateLoc}
                           onChange={this.updateState}
@@ -280,9 +328,9 @@ class AddLand extends Component {
                   <Row>
                     <Col md="12">
                       <FormGroup>
-                        <label>Price</label>
+                        <label>Price in ETH</label>
                         <Input
-                          placeholder="Price"
+                          placeholder="Price in ETH"
                           type="text"
                           value={this.state.price}
                           onChange={this.updatePrice}
@@ -334,6 +382,50 @@ class AddLand extends Component {
                         <FormFile
                           id="File2"
                           onChange={this.captureDoc}
+                        />
+                      </FormGroup>
+                    </Col>
+                  </Row>
+                  <Row>
+                    <Col md="12">
+                      <FormGroup>
+                        <label>Land Location</label>
+                        <p className="text-muted" style={{ fontSize: '0.875rem', marginBottom: '10px' }}>
+                          Click on the map to select land location or enter coordinates manually
+                        </p>
+                        <MapComponent
+                          center={[0.0236, 37.9062]}
+                          zoom={7}
+                          height="350px"
+                          interactive={true}
+                          selectedPosition={this.state.selectedPosition}
+                          setSelectedPosition={(latlng) => this.setState({ selectedPosition: latlng })}
+                          onLocationSelect={this.handleMapLocationSelect}
+                          draggableMarker={true}
+                        />
+                      </FormGroup>
+                    </Col>
+                  </Row>
+                  <Row>
+                    <Col md="6">
+                      <FormGroup>
+                        <label>Latitude</label>
+                        <Input
+                          placeholder="Latitude (e.g., -1.286389)"
+                          type="text"
+                          value={this.state.latitude}
+                          onChange={this.updateLatitude}
+                        />
+                      </FormGroup>
+                    </Col>
+                    <Col md="6">
+                      <FormGroup>
+                        <label>Longitude</label>
+                        <Input
+                          placeholder="Longitude (e.g., 36.817223)"
+                          type="text"
+                          value={this.state.longitude}
+                          onChange={this.updateLongitude}
                         />
                       </FormGroup>
                     </Col>

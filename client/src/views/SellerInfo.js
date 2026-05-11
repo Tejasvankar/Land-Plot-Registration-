@@ -11,6 +11,7 @@ import {
 import '../../node_modules/bootstrap/dist/css/bootstrap.min.css';
 import Land from "../artifacts/Land.json";
 import getWeb3 from "../getWeb3";
+import { getIpfsUrl } from "../ipfsUtils";
 import '../index.css';
 
 
@@ -115,7 +116,13 @@ class SellerInfo extends Component {
 
 
 
-                sellerTable.push(<tr><td>{i + 1}</td><td>{sellersMap[i]}</td><td>{seller[0]}</td><td>{seller[1]}</td><td>{seller[2]}</td><td>{seller[3]}</td><td>{seller[4]}</td><td><a href={`https://ipfs.io/ipfs/${seller[5]}`} target="_blank" rel="noreferrer">Click Here</a></td>
+                sellerTable.push(<tr><td>{i + 1}</td><td>{sellersMap[i]}</td><td>{seller[0]}</td><td>{seller[1]}</td><td>{seller[2]}</td><td>{seller[3]}</td><td>{seller[4]}</td><td>
+                    {seller[5] && seller[5] !== '' && seller[5] !== '0' ? (
+                        <a href={getIpfsUrl(seller[5])} target="_blank" rel="noreferrer">View Document</a>
+                    ) : (
+                        <span style={{ color: '#999' }}>No document</span>
+                    )}
+                </td>
                     <td>{seller.verified.toString()}</td>
                     <td>
                         <Button onClick={this.verifySeller(sellersMap[i])} disabled={seller_verify || not_verify} className="button-vote">
@@ -198,8 +205,8 @@ class SellerInfo extends Component {
                                                     <th>Account Address</th>
                                                     <th>Name</th>
                                                     <th>Age</th>
-                                                    <th>ID Number</th>
-                                                    <th>KRA Number</th>
+                                                    <th>Aadhar Card Number</th>
+                                                    <th>Pan Card Number</th>
                                                     <th>Owned Lands</th>
                                                     <th>ID Card Document</th>
                                                     <th>Verification Status</th>
